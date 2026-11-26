@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mindfulness</title>
+  <meta name="description" content="A quiet meditation timer with gong and bell intervals, and guided meditations to listen to or download.">
+  <meta name="theme-color" content="#000000">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="label" href="#top">Mindfulness</a>
+    <nav class="label">
+      <a href="#timer">Timer</a> / <a href="#meditations">Meditations</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <p class="hero-word" aria-label="Breathe"><span>B</span><span>r</span><span>e</span><span>a</span><span>t</span><span>h</span><span>e</span></p>
+      <p class="statement">
+        A quiet place to sit. Set a timer, let the gong mark the way,
+        or follow a guided meditation and come back to the present moment.
+      </p>
+      <a class="arrow-link label" href="#timer">Begin →</a>
+    </section>
+
+    <!-- ============ TIMER ============ -->
+    <section id="timer" class="block">
+      <div class="block-label label"><span class="num">01</span> Timer</div>
+      <div class="block-body">
+        <div class="clock">
+          <div id="phase" class="label phase">Ready</div>
+          <div id="time-left" class="time-left">20:00</div>
+          <div id="next-bell" class="label muted next-bell">&nbsp;</div>
+        </div>
+
+        <div class="timeline" aria-hidden="true">
+          <div class="timeline-track"><div id="timeline-fill" class="timeline-fill"></div></div>
+          <div id="timeline-marks" class="timeline-marks"></div>
+        </div>
+
+        <div class="controls">
+          <button id="start" class="btn btn-fill">Start</button>
+          <button id="pause" class="btn" hidden>Pause</button>
+          <button id="reset" class="btn" hidden>Stop</button>
+        </div>
+
+        <form id="settings" class="settings" autocomplete="off">
+          <div class="setting">
+            <label for="duration" class="label">Duration</label>
+            <div class="input-unit"><input id="duration" type="number" min="1" max="240" step="1" value="20" inputmode="numeric"><span>min</span></div>
+          </div>
+          <div class="setting">
+            <label for="interval" class="label">Bell every</label>
+            <div class="input-unit"><input id="interval" type="number" min="0" max="120" step="0.5" value="5" inputmode="decimal"><span>min · 0 = none</span></div>
+          </div>
+          <div class="setting">
+            <label for="prep" class="label">Settling in</label>
+            <div class="input-unit"><input id="prep" type="number" min="0" max="300" step="5" value="10" inputmode="numeric"><span>sec before start</span></div>
+          </div>
+          <div class="setting">
+            <label for="sound" class="label">Sound</label>
+            <div class="input-unit">
+              <select id="sound">
+                <option value="gong">Gong</option>
+                <option value="bowl">Singing bowl</option>
+                <option value="bell">Small bell</option>
+              </select>
+              <button type="button" id="preview" class="text-btn label">Listen →</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label for="volume" class="label">Volume</label>
+            <div class="input-unit"><input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></div>
+          </div>
+          <div class="setting">
+            <span class="label">Strikes</span>
+            <div class="strikes">
+              <label><span>Start</span><input id="strikes-start" type="number" min="0" max="5" value="1"></label>
+              <label><span>Interval</span><input id="strikes-interval" type="number" min="0" max="5" value="1"></label>
+              <label><span>End</span><input id="strikes-end" type="number" min="0" max="5" value="3"></label>
+            </div>
+          </div>
+        </form>
+        <p class="label muted hint">Keep this page open. On iPhone, turn off silent mode to hear the bell.</p>
+      </div>
+    </section>
+
+    <!-- ============ MEDITATIONS ============ -->
+    <section id="meditations" class="block">
+      <div class="block-label label"><span class="num">02</span> Meditations</div>
+      <div class="block-body">
+        <p class="sub-statement">Guided meditations. Listen here, or download to listen anywhere.</p>
+        <ol id="tracks" class="tracks"></ol>
+        <p id="tracks-empty" class="label muted" hidden>No meditations yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="block">
+      <div class="block-label label">Practice</div>
+      <div class="block-body footer-links label">
+        <a href="#timer">Timer →</a>
+        <a href="#meditations">Meditations →</a>
+      </div>
+    </div>
+    <p class="label muted copyright">Breathe in. Breathe out.</p>
+  </footer>
+
+  <audio id="player" preload="none"></audio>
+  <script src="meditations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
