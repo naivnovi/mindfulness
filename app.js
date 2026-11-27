@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* =========================================================
      1. BELL SOUNDS — made in the browser, no audio files needed
@@ -34,22 +35,32 @@
     bell: {
       base: 784, gap: 2.4, gain: 0.32,
       partials: [[1, 1, 5], [2.0, .5, 3.5], [2.42, .35, 3], [3.0, .25, 2.2], [4.17, .15, 1.6], [5.43, .08, 1.2]]
+    },
+    tingsha: { // Tibetan bell: two small cymbals, bright and long, with a slow shimmer
+      base: 1318, gap: 5, gain: 0.2, click: true,
+      partials: [[1, 1, 9], [1.0035, .9, 9], [2.41, .45, 5.5], [2.418, .4, 5.5], [4.02, .2, 3.2], [5.96, .1, 1.8]]
+    },
+    chime: { // soft tone for breathing cues
+      base: 396, gap: 1, gain: 0.16,
+      partials: [[1, 1, 2.6], [2.0, .25, 1.6], [3.0, .08, 1]]
     }
   };
 
-  function strike(type, when) {
+  function strike(type, when, opts = {}) {
     const c = audio();
+    if (type.startsWith('custom:')) return strikeCustom(type, when, opts);
     const s = SOUNDS[type] || SOUNDS.gong;
+    const pitch = opts.pitch || 1;
     const nodes = [];
     const out = c.createGain();
-    out.gain.value = s.gain;
+    out.gain.value = s.gain * (opts.gain || 1);
     out.connect(master);
 
     for (const [ratio, amp, decay] of s.partials) {
       const osc = c.createOscillator();
       const g = c.createGain();
       osc.type = 'sine';
-      osc.frequency.value = s.base * ratio;
+      osc.frequency.value = s.base * pitch * ratio;
       g.gain.setValueAtTime(0.0001, when);
       g.gain.exponentialRampToValueAtTime(amp, when + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
@@ -74,11 +85,73 @@
       src.start(when);
       nodes.push(src);
     }
+    if (s.click) { // bright metal touch of the two cymbals meeting
+      const len = Math.floor(c.sampleRate * 0.03);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const src = c.createBufferSource();
+      const hp = c.createBiquadFilter();
+      const g = c.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 3000;
+      g.gain.value = 0.35;
+      src.buffer = buf;
+      src.connect(hp).connect(g).connect(out);
+      src.start(when);
+      nodes.push(src);
+    }
     scheduled.push({ when, nodes });
   }
 
+  /* Your own recorded bells (listed in bells.js) */
+  const customBells = (window.CUSTOM_BELLS || []).map((b) => ({ ...b, buffer: null, loading: null }));
+
+  function loadCustom(b) {
+    if (!b.loading) {
+      b.loading = fetch(b.file)
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((data) => new Promise((ok, fail) => audio().decodeAudioData(data, ok, fail)))
+        .then((buf) => { b.buffer = buf; return buf; })
+        .catch(() => { b.loading = null; return null; });
+    }
+    return b.loading;
+  }
+
+  function strikeCustom(type, when, opts) {
+    const b = customBells[+type.split(':')[1]];
+    if (!b) return;
+    const c = audio();
+    const play = (buf) => {
+      if (!buf) return;
+      const src = c.createBufferSource();
+      const g = c.createGain();
+      g.gain.value = 0.9 * (opts.gain || 1);
+      src.buffer = buf;
+      src.connect(g).connect(master);
+      src.start(Math.max(when, c.currentTime + 0.02));
+      scheduled.push({ when, nodes: [src] });
+    };
+    if (b.buffer) play(b.buffer); else loadCustom(b).then(play);
+  }
+
+  function gapFor(type) {
+    if (type.startsWith('custom:')) {
+      const b = customBells[+type.split(':')[1]];
+      return b && b.buffer ? Math.min(6, Math.max(2, b.buffer.duration * 0.6)) : 4;
+    }
+    return (SOUNDS[type] || SOUNDS.gong).gap;
+  }
+
+  // add Tibetan bell + your own bells to every sound menu
+  ['sound-start', 'sound-interval', 'sound-end'].forEach((id) => {
+    const sel = $(id);
+    const opt = new Option('Tibetan bell', 'tingsha');
+    sel.insertBefore(opt, sel.firstChild);
+    customBells.forEach((b, i) => sel.add(new Option(b.name, 'custom:' + i)));
+  });
+
   function strikeTimes(type, count, when) {
-    const gap = (SOUNDS[type] || SOUNDS.gong).gap;
+    const gap = gapFor(type);
     for (let i = 0; i < count; i++) strike(type, when + i * gap);
   }
 
@@ -98,13 +171,16 @@
   /* =========================================================
      2. SETTINGS (remembered on this device)
      ========================================================= */
-  const FIELDS = ['duration', 'interval', 'prep', 'sound', 'volume', 'strikes-start', 'strikes-interval', 'strikes-end'];
+  const FIELDS = ['duration', 'interval', 'prep', 'sound-start', 'sound-interval', 'sound-end', 'volume', 'strikes-start', 'strikes-interval', 'strikes-end'];
   const STORE_KEY = 'mindfulness-timer';
 
+  $('sound-start').value = 'tingsha';
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
     FIELDS.forEach((f) => { if (saved[f] != null) $(f).value = saved[f]; });
   } catch (e) {}
+  // a saved sound that no longer exists falls back to the first in the list
+  ['sound-start', 'sound-interval', 'sound-end'].forEach((id) => { if (!$(id).value) $(id).selectedIndex = 0; });
 
   function saveSettings() {
     try {
@@ -124,7 +200,7 @@
       duration: num('duration', 1, 240, 20) * 60,
       interval: num('interval', 0, 120, 0) * 60,
       prep: num('prep', 0, 300, 0),
-      sound: $('sound').value,
+      sounds: { start: $('sound-start').value, interval: $('sound-interval').value, end: $('sound-end').value },
       startStrikes: Math.round(num('strikes-start', 0, 5, 1)),
       intervalStrikes: Math.round(num('strikes-interval', 0, 5, 1)),
       endStrikes: Math.round(num('strikes-end', 0, 5, 3))
@@ -133,13 +209,13 @@
 
   // Bell moments within the sit, in seconds from the start of meditation.
   function bellPlan(cfg) {
-    const bells = [{ t: 0, kind: 'start', n: cfg.startStrikes }];
+    const bells = [{ t: 0, kind: 'start', n: cfg.startStrikes, sound: cfg.sounds.start }];
     if (cfg.interval > 0) {
       for (let t = cfg.interval; t < cfg.duration - 0.5; t += cfg.interval) {
-        bells.push({ t, kind: 'interval', n: cfg.intervalStrikes });
+        bells.push({ t, kind: 'interval', n: cfg.intervalStrikes, sound: cfg.sounds.interval });
       }
     }
-    bells.push({ t: cfg.duration, kind: 'end', n: cfg.endStrikes });
+    bells.push({ t: cfg.duration, kind: 'end', n: cfg.endStrikes, sound: cfg.sounds.end });
     return bells;
   }
 
@@ -229,7 +305,7 @@
     const { cfg, bells } = state;
     for (const b of bells) {
       const at = cfg.prep + b.t - state.elapsed; // seconds from now
-      if (at >= -0.05 && b.n > 0) strikeTimes(cfg.sound, b.n, now + Math.max(0.05, at));
+      if (at >= -0.05 && b.n > 0) strikeTimes(b.sound, b.n, now + Math.max(0.05, at));
     }
   }
 
@@ -257,10 +333,13 @@
   function start() {
     saveSettings();
     state.cfg = readSettings();
+    Object.values(state.cfg.sounds).forEach((v) => { if (v.startsWith('custom:')) { const b = customBells[+v.split(':')[1]]; if (b) loadCustom(b); } });
     state.bells = bellPlan(state.cfg);
     drawMarks(state.cfg, state.bells);
     state.running = true; state.paused = false;
     state.elapsed = 0; state.elapsedAtStart = 0; state.startedAt = performance.now();
+    // With settling-in time, a soft bell rings right away so you know the timer has begun.
+    if (state.cfg.prep >= 3) strike('bell', audio().currentTime + 0.05, { gain: 0.5 });
     scheduleBells();
     state.tick = setInterval(loop, 200);
     keepAwake(true);
@@ -313,10 +392,12 @@
   $('start').addEventListener('click', start);
   $('pause').addEventListener('click', pauseResume);
   $('reset').addEventListener('click', stop);
-  $('preview').addEventListener('click', () => {
-    audio();
-    strike($('sound').value, ctx.currentTime + 0.05);
-  });
+  document.querySelectorAll('.listen').forEach((btn) => btn.addEventListener('click', () => {
+    const moment = btn.dataset.for;
+    const n = Math.max(1, Math.min(3, Math.round(num('strikes-' + moment, 0, 5, 1))));
+    cancelFutureStrikes();
+    strikeTimes($('sound-' + moment).value, n, audio().currentTime + 0.05);
+  }));
   $('volume').addEventListener('input', () => {
     if (master) master.gain.value = +$('volume').value;
     saveSettings();
@@ -329,7 +410,132 @@
   preview();
 
   /* =========================================================
-     4. GUIDED MEDITATIONS — listen & download
+     4. BREATHING PRACTICES
+     ========================================================= */
+  const practices = window.PRACTICES || [];
+  const breath = { run: null };
+  const CUE = { in: 'Breathe in', out: 'Breathe out', hold: 'Hold' };
+  const orb = $('breath-orb');
+  const MIN_SCALE = 0.38;
+
+  // Where the circle should be at the end of each step (0 = small, 1 = full).
+  // Several "in" steps in a row share the way up, e.g. the double in-breath of a sigh.
+  function levels(pattern) {
+    const out = [];
+    let level = 0;
+    for (let i = 0; i < pattern.length; i++) {
+      const [kind] = pattern[i];
+      if (kind === 'in') {
+        let runStart = i;
+        while (runStart > 0 && pattern[runStart - 1][0] === 'in') runStart--;
+        let runEnd = i;
+        while (runEnd < pattern.length - 1 && pattern[runEnd + 1][0] === 'in') runEnd++;
+        level = (i - runStart + 1) / (runEnd - runStart + 1);
+      } else if (kind === 'out') {
+        level = 0;
+      }
+      out.push(level);
+    }
+    return out;
+  }
+
+  const patternLabel = (p) => p.pattern.map(([k, s]) => s).join(' · ');
+  const practiceLength = (p) => p.pattern.reduce((a, [, s]) => a + s, 0) * p.rounds;
+  const lengthLabel = (sec) => sec < 90 ? Math.round(sec) + ' sec' : Math.round(sec / 60) + ' min';
+
+  function setOrb(level, seconds) {
+    orb.style.transitionDuration = seconds + 's';
+    orb.style.transform = `scale(${MIN_SCALE + (1 - MIN_SCALE) * level})`;
+    orb.style.opacity = String(0.55 + 0.45 * level);
+  }
+
+  function stopBreath(done) {
+    const run = breath.run;
+    if (!run) return;
+    clearTimeout(run.timer);
+    clearInterval(run.counter);
+    breath.run = null;
+    cancelFutureStrikes();
+    if (!state.running) keepAwake(false);
+    setOrb(0, 1.5);
+    $('breath-stage').classList.remove('active');
+    $('breath-cue').textContent = done ? 'Well done' : 'Choose a practice';
+    $('breath-count').innerHTML = done ? 'Notice how you feel' : '&nbsp;';
+    $('breath-progress').innerHTML = '&nbsp;';
+    $('breath-stop').hidden = true;
+    document.querySelectorAll('.practice').forEach((el) => el.classList.remove('active'));
+  }
+
+  function startBreath(index) {
+    stopBreath();
+    const p = practices[index];
+    const lv = levels(p.pattern);
+    const run = { p, lv, round: 0, step: -1, timer: null, counter: null };
+    breath.run = run;
+    audio();
+    keepAwake(true);
+    $('breath-stage').classList.add('active');
+    $('breath-stop').hidden = false;
+    document.querySelectorAll('.practice').forEach((el, i) => el.classList.toggle('active', i === index));
+    $('breath-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    // a short moment to get ready
+    $('breath-cue').textContent = 'Get comfortable';
+    $('breath-count').textContent = p.title;
+    setOrb(0, 1);
+    run.timer = setTimeout(() => nextStep(run), 2500);
+  }
+
+  function nextStep(run) {
+    if (breath.run !== run) return;
+    run.step++;
+    if (run.step >= run.p.pattern.length) { run.step = 0; run.round++; }
+    if (run.round >= run.p.rounds) {
+      if ($('breath-sound').checked) strike('bowl', audio().currentTime + 0.05, { gain: 0.7 });
+      stopBreath(true);
+      return;
+    }
+    const [kind, secs] = run.p.pattern[run.step];
+    setOrb(run.lv[run.step], secs);
+    $('breath-cue').textContent = CUE[kind] || kind;
+    $('breath-progress').textContent = `${run.p.title} · round ${run.round + 1} of ${run.p.rounds}`;
+
+    if ($('breath-sound').checked) {
+      const pitch = kind === 'in' ? 1.5 : kind === 'out' ? 1 : 1.25;
+      strike('chime', audio().currentTime + 0.02, { pitch });
+    }
+
+    let left = Math.ceil(secs);
+    $('breath-count').textContent = left;
+    clearInterval(run.counter);
+    run.counter = setInterval(() => {
+      left--;
+      if (left > 0) $('breath-count').textContent = left;
+    }, 1000);
+    run.timer = setTimeout(() => nextStep(run), secs * 1000);
+  }
+
+  const plist = $('practices');
+  practices.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'practice';
+    li.innerHTML = `
+      <button class="practice-btn">
+        <span class="label muted track-num">${String(i + 1).padStart(2, '0')}</span>
+        <span class="practice-main">
+          <span class="practice-title">${esc(p.title)}</span>
+          <span class="practice-desc">${esc(p.description)}</span>
+        </span>
+        <span class="label muted practice-meta">${esc(patternLabel(p))}<br>${lengthLabel(practiceLength(p))}</span>
+      </button>`;
+    li.querySelector('button').addEventListener('click', () => startBreath(i));
+    plist.appendChild(li);
+  });
+  $('breath-stop').addEventListener('click', () => stopBreath(false));
+  setOrb(0, 0);
+
+  /* =========================================================
+     5. GUIDED MEDITATIONS — listen & download
      ========================================================= */
   const list = window.MEDITATIONS || [];
   const player = $('player');
@@ -338,7 +544,6 @@
 
   const ICON_PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>';
   const ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/></svg>';
-  const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   if (!list.length) $('tracks-empty').hidden = false;
 

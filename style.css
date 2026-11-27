@@ -165,6 +165,56 @@ input[type=range] { width: 100%; max-width: 280px; accent-color: var(--text); }
 .strikes input { width: 34px; }
 .hint { margin: 18px 0 0; }
 
+.bell-row select { min-width: 0; width: 170px; }
+.bell-row input[type=number] { width: 34px; }
+
+/* ---------- Breathe ---------- */
+.breath-stage {
+  position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 0 auto;
+  display: grid; place-items: center;
+}
+.breath-guide {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid var(--line-soft);
+}
+.breath-orb {
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(249, 214, 133, .62) 0%, rgba(232, 160, 96, .42) 34%, rgba(210, 94, 43, .22) 56%, rgba(0, 0, 0, 0) 71%);
+  filter: blur(2px);
+  transform: scale(.38); opacity: .55;
+  transition-property: transform, opacity;
+  transition-timing-function: cubic-bezier(.45, .05, .55, .95);
+  will-change: transform;
+}
+.breath-stage:not(.active) .breath-orb { animation: idle 6s ease-in-out infinite; }
+@keyframes idle { 50% { opacity: .75; } }
+.breath-text { position: relative; text-align: center; color: var(--text); text-shadow: 0 0 18px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .4); }
+.breath-cue { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.1; }
+.breath-count { color: var(--text); margin-top: 6px; min-height: 1.4em; font-size: 15px; }
+.breath-status {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 24px 0 36px; min-height: 48px;
+}
+.breath-actions { display: flex; align-items: center; gap: 18px; }
+.toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.toggle input { accent-color: var(--text); }
+
+.practices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); }
+.practice { border-bottom: 1px solid var(--line-soft); }
+.practice-btn {
+  width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px;
+  align-items: start; text-align: left; padding: 18px 0;
+  background: none; border: 0; cursor: pointer; transition: padding .3s;
+}
+.practice-btn:hover, .practice.active .practice-btn { padding-left: 10px; }
+.practice-btn .track-num { padding-top: 6px; }
+.practice-title { display: block; font-size: 24px; line-height: 1.2; }
+.practice-title::after { content: " →"; opacity: 0; transition: opacity .3s; }
+.practice-btn:hover .practice-title::after, .practice.active .practice-title::after { opacity: 1; }
+.practice-desc { display: block; margin-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.practice-meta { text-align: right; padding-top: 6px; white-space: nowrap; }
+
 /* ---------- Meditations ---------- */
 .sub-statement { margin: 0 0 36px; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.15; }
 .tracks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); }
@@ -202,6 +252,9 @@ input[type=range] { width: 100%; max-width: 280px; accent-color: var(--text); }
   .setting { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .track-controls { margin-left: 0; }
   .track-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .practice-btn { grid-template-columns: 28px minmax(0, 1fr); }
+  .practice-meta { grid-column: 2; text-align: left; padding-top: 0; }
+  .bell-row select { width: 150px; }
   .track-dur { grid-column: 2; padding-top: 0; }
   .hero { align-items: flex-start; }
   .hero-word { align-self: center; }

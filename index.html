@@ -15,7 +15,7 @@
   <header class="site-header">
     <a class="label" href="#top">Mindfulness</a>
     <nav class="label">
-      <a href="#timer">Timer</a> / <a href="#meditations">Meditations</a>
+      <a href="#timer">Timer</a> / <a href="#breathe">Breathe</a> / <a href="#meditations">Meditations</a>
     </nav>
   </header>
 
@@ -24,7 +24,7 @@
     <section class="hero">
       <p class="hero-word" aria-label="Breathe"><span>B</span><span>r</span><span>e</span><span>a</span><span>t</span><span>h</span><span>e</span></p>
       <p class="statement">
-        A quiet place to sit. Set a timer, let the gong mark the way,
+        A quiet place to sit. Set a timer and let the bell mark the way, take a few slow breaths,
         or follow a guided meditation and come back to the present moment.
       </p>
       <a class="arrow-link label" href="#timer">Begin →</a>
@@ -65,36 +65,79 @@
             <div class="input-unit"><input id="prep" type="number" min="0" max="300" step="5" value="10" inputmode="numeric"><span>sec before start</span></div>
           </div>
           <div class="setting">
-            <label for="sound" class="label">Sound</label>
-            <div class="input-unit">
-              <select id="sound">
-                <option value="gong">Gong</option>
+            <label for="sound-start" class="label">Start bell</label>
+            <div class="input-unit bell-row">
+              <select id="sound-start" aria-label="Start sound">
+                <option value="bell" selected>Small bell</option>
                 <option value="bowl">Singing bowl</option>
-                <option value="bell">Small bell</option>
+                <option value="gong">Gong</option>
               </select>
-              <button type="button" id="preview" class="text-btn label">Listen →</button>
+              <span>×</span><input id="strikes-start" type="number" min="0" max="5" value="1" aria-label="Start strikes">
+              <button type="button" class="text-btn label listen" data-for="start">Listen →</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label for="sound-interval" class="label">Interval bell</label>
+            <div class="input-unit bell-row">
+              <select id="sound-interval" aria-label="Interval sound">
+                <option value="bell">Small bell</option>
+                <option value="bowl" selected>Singing bowl</option>
+                <option value="gong">Gong</option>
+              </select>
+              <span>×</span><input id="strikes-interval" type="number" min="0" max="5" value="1" aria-label="Interval strikes">
+              <button type="button" class="text-btn label listen" data-for="interval">Listen →</button>
+            </div>
+          </div>
+          <div class="setting">
+            <label for="sound-end" class="label">End bell</label>
+            <div class="input-unit bell-row">
+              <select id="sound-end" aria-label="End sound">
+                <option value="bell">Small bell</option>
+                <option value="bowl">Singing bowl</option>
+                <option value="gong" selected>Gong</option>
+              </select>
+              <span>×</span><input id="strikes-end" type="number" min="0" max="5" value="3" aria-label="End strikes">
+              <button type="button" class="text-btn label listen" data-for="end">Listen →</button>
             </div>
           </div>
           <div class="setting">
             <label for="volume" class="label">Volume</label>
             <div class="input-unit"><input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></div>
           </div>
-          <div class="setting">
-            <span class="label">Strikes</span>
-            <div class="strikes">
-              <label><span>Start</span><input id="strikes-start" type="number" min="0" max="5" value="1"></label>
-              <label><span>Interval</span><input id="strikes-interval" type="number" min="0" max="5" value="1"></label>
-              <label><span>End</span><input id="strikes-end" type="number" min="0" max="5" value="3"></label>
-            </div>
-          </div>
         </form>
         <p class="label muted hint">Keep this page open. On iPhone, turn off silent mode to hear the bell.</p>
       </div>
     </section>
 
+    <!-- ============ BREATHE ============ -->
+    <section id="breathe" class="block">
+      <div class="block-label label"><span class="num">02</span> Breathe</div>
+      <div class="block-body">
+        <p class="sub-statement">Short breathing practices. Follow the circle: it grows as you breathe in and softens as you breathe out.</p>
+
+        <div class="breath-stage" id="breath-stage">
+          <div class="breath-guide"></div>
+          <div class="breath-orb" id="breath-orb"></div>
+          <div class="breath-text">
+            <div id="breath-cue" class="breath-cue">Choose a practice</div>
+            <div id="breath-count" class="label muted breath-count">&nbsp;</div>
+          </div>
+        </div>
+        <div class="breath-status">
+          <span id="breath-progress" class="label muted">&nbsp;</span>
+          <span class="breath-actions">
+            <label class="label muted toggle"><input type="checkbox" id="breath-sound" checked> Sound cues</label>
+            <button id="breath-stop" class="btn" hidden>Stop</button>
+          </span>
+        </div>
+
+        <ol id="practices" class="practices"></ol>
+      </div>
+    </section>
+
     <!-- ============ MEDITATIONS ============ -->
     <section id="meditations" class="block">
-      <div class="block-label label"><span class="num">02</span> Meditations</div>
+      <div class="block-label label"><span class="num">03</span> Meditations</div>
       <div class="block-body">
         <p class="sub-statement">Guided meditations. Listen here, or download to listen anywhere.</p>
         <ol id="tracks" class="tracks"></ol>
@@ -108,6 +151,7 @@
       <div class="block-label label">Practice</div>
       <div class="block-body footer-links label">
         <a href="#timer">Timer →</a>
+        <a href="#breathe">Breathe →</a>
         <a href="#meditations">Meditations →</a>
       </div>
     </div>
@@ -116,6 +160,8 @@
 
   <audio id="player" preload="none"></audio>
   <script src="meditations.js"></script>
+  <script src="practices.js"></script>
+  <script src="bells.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
