@@ -22,6 +22,7 @@
   <main id="top">
     <!-- ============ HERO ============ -->
     <section class="hero">
+      <div class="hero-glow" aria-hidden="true"><div></div></div>
       <p class="hero-word" aria-label="Breathe"><span>B</span><span>r</span><span>e</span><span>a</span><span>t</span><span>h</span><span>e</span></p>
       <p class="statement">
         A quiet place to sit. Set a timer and let the bell mark the way, take a few slow breaths,
@@ -126,7 +127,15 @@
         <div class="breath-status">
           <span id="breath-progress" class="label muted">&nbsp;</span>
           <span class="breath-actions">
-            <label class="label muted toggle"><input type="checkbox" id="breath-sound" checked> Sound cues</label>
+            <label class="label muted cue-pick" for="breath-sound">Cue sound
+              <select id="breath-sound">
+                <option value="bowl">Singing bowl</option>
+                <option value="tingsha">Tibetan bell</option>
+                <option value="bell">Small bell</option>
+                <option value="chime">Soft tone</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
             <button id="breath-stop" class="btn" hidden>Stop</button>
           </span>
         </div>

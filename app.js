@@ -63,10 +63,11 @@
       osc.frequency.value = s.base * pitch * ratio;
       g.gain.setValueAtTime(0.0001, when);
       g.gain.exponentialRampToValueAtTime(amp, when + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+      const d = decay * (opts.decay || 1);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + d);
       osc.connect(g).connect(out);
       osc.start(when);
-      osc.stop(when + decay + 0.1);
+      osc.stop(when + d + 0.1);
       nodes.push(osc);
     }
 
@@ -486,12 +487,31 @@
     run.timer = setTimeout(() => nextStep(run), 2500);
   }
 
+  // Cue sounds: breathing in sounds a little higher, breathing out a little lower.
+  const CUE_SOUNDS = {
+    bowl:    { gain: 0.6, decay: 0.55, pitch: { in: 1.26, hold: 1.12, out: 1 } },
+    tingsha: { gain: 0.5, decay: 0.45, pitch: { in: 1.12, hold: 1.06, out: 0.89 } },
+    bell:    { gain: 0.55, decay: 0.7, pitch: { in: 1.26, hold: 1.12, out: 1 } },
+    chime:   { gain: 1, decay: 1, pitch: { in: 1.5, hold: 1.25, out: 1 } }
+  };
+  function playCue(kind) {
+    const type = $('breath-sound').value;
+    const cue = CUE_SOUNDS[type];
+    if (!cue) return;
+    strike(type, audio().currentTime + 0.02, { gain: cue.gain, decay: cue.decay, pitch: cue.pitch[kind] || 1 });
+  }
+  try { const c = localStorage.getItem('mindfulness-cue'); if (c && CUE_SOUNDS[c] || c === 'off') $('breath-sound').value = c; } catch (e) {}
+  $('breath-sound').addEventListener('change', () => {
+    try { localStorage.setItem('mindfulness-cue', $('breath-sound').value); } catch (e) {}
+    if (!breath.run) playCue('in'); // let you hear it
+  });
+
   function nextStep(run) {
     if (breath.run !== run) return;
     run.step++;
     if (run.step >= run.p.pattern.length) { run.step = 0; run.round++; }
     if (run.round >= run.p.rounds) {
-      if ($('breath-sound').checked) strike('bowl', audio().currentTime + 0.05, { gain: 0.7 });
+      if ($('breath-sound').value !== 'off') strike('bowl', audio().currentTime + 0.05, { gain: 0.7 });
       stopBreath(true);
       return;
     }
@@ -500,10 +520,7 @@
     $('breath-cue').textContent = CUE[kind] || kind;
     $('breath-progress').textContent = `${run.p.title} · round ${run.round + 1} of ${run.p.rounds}`;
 
-    if ($('breath-sound').checked) {
-      const pitch = kind === 'in' ? 1.5 : kind === 'out' ? 1 : 1.25;
-      strike('chime', audio().currentTime + 0.02, { pitch });
-    }
+    playCue(kind);
 
     let left = Math.ceil(secs);
     $('breath-count').textContent = left;
