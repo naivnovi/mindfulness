@@ -34,7 +34,8 @@ It is a plain static site (HTML, CSS and JavaScript) with nothing to install or 
 | Start / Interval / End bell | The sound for each moment (Tibetan bell, small bell, singing bowl or gong) and how many times it rings. Try each with "Listen". |
 
 When there is settling-in time, a soft bell rings as soon as you press Start.
-The built-in sounds are generated in the browser, so there are no sound files to manage.
+The built-in sounds are generated in the browser, so there are no sound files to manage. Settings are remembered on each device.
+While the timer runs, the page keeps the screen awake on browsers that support it. On iPhone, the silent switch mutes web audio.
 
 ## Using your own bell recording
 
@@ -47,8 +48,7 @@ It then appears in all three bell menus.
 
 ## Breathing practices
 
-The practices are listed in `practices.js`. Each one is a pattern of steps (`"in"`, `"out"` or `"hold"`, with seconds) and a number of rounds, so you can change them or add your own. Settings are remembered on each device.
-While the timer runs, the page keeps the screen awake on browsers that support it. On iPhone, the silent switch mutes web audio.
+The practices are listed in `practices.js`. Each one is a pattern of steps (`"in"`, `"out"` or `"hold"`, with seconds) and a number of rounds, so you can change them or add your own.
 
 ## Try it locally
 
