@@ -226,7 +226,7 @@ input[type=range] { width: 100%; max-width: 280px; accent-color: var(--text); }
 .cue-pick { display: flex; align-items: center; gap: 10px; }
 .cue-pick select { font-size: 16px; padding: 2px 22px 2px 0; color: var(--text); }
 
-.length-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.length-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 30px; }
 .length-pick > .label { margin-right: 6px; }
 .len-btn {
   padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line-soft);
