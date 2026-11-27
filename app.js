@@ -441,8 +441,25 @@
   }
 
   const patternLabel = (p) => p.pattern.map(([k, s]) => s).join(' · ');
-  const practiceLength = (p) => p.pattern.reduce((a, [, s]) => a + s, 0) * p.rounds;
-  const lengthLabel = (sec) => sec < 90 ? Math.round(sec) + ' sec' : Math.round(sec / 60) + ' min';
+  // Practice length in minutes: 3, 5 or 10 (remembered on this device).
+  let breathMinutes = 5;
+  try { const m = +localStorage.getItem('mindfulness-breath-min'); if ([3, 5, 10].includes(m)) breathMinutes = m; } catch (e) {}
+  const cycleLength = (p) => p.pattern.reduce((a, [, s]) => a + s, 0);
+  const roundsFor = (p) => Math.max(1, Math.round(breathMinutes * 60 / cycleLength(p)));
+
+  function showLength() {
+    document.querySelectorAll('.len-btn').forEach((b) => {
+      const on = +b.dataset.min === breathMinutes;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  }
+  document.querySelectorAll('.len-btn').forEach((b) => b.addEventListener('click', () => {
+    breathMinutes = +b.dataset.min;
+    try { localStorage.setItem('mindfulness-breath-min', breathMinutes); } catch (e) {}
+    showLength();
+  }));
+  showLength();
 
   function setOrb(level, seconds) {
     orb.style.transitionDuration = seconds + 's';
@@ -471,7 +488,7 @@
     stopBreath();
     const p = practices[index];
     const lv = levels(p.pattern);
-    const run = { p, lv, round: 0, step: -1, timer: null, counter: null };
+    const run = { p, lv, rounds: roundsFor(p), round: 0, step: -1, timer: null, counter: null };
     breath.run = run;
     audio();
     keepAwake(true);
@@ -510,7 +527,7 @@
     if (breath.run !== run) return;
     run.step++;
     if (run.step >= run.p.pattern.length) { run.step = 0; run.round++; }
-    if (run.round >= run.p.rounds) {
+    if (run.round >= run.rounds) {
       if ($('breath-sound').value !== 'off') strike('bowl', audio().currentTime + 0.05, { gain: 0.7 });
       stopBreath(true);
       return;
@@ -518,7 +535,8 @@
     const [kind, secs] = run.p.pattern[run.step];
     setOrb(run.lv[run.step], secs);
     $('breath-cue').textContent = CUE[kind] || kind;
-    $('breath-progress').textContent = `${run.p.title} · round ${run.round + 1} of ${run.p.rounds}`;
+    const remaining = Math.max(0, (run.rounds - run.round) * cycleLength(run.p) - run.p.pattern.slice(0, run.step).reduce((a, [, s]) => a + s, 0));
+    $('breath-progress').textContent = `${run.p.title} · ${fmt(remaining)} left`;
 
     playCue(kind);
 
@@ -543,7 +561,7 @@
           <span class="practice-title">${esc(p.title)}</span>
           <span class="practice-desc">${esc(p.description)}</span>
         </span>
-        <span class="label muted practice-meta">${esc(patternLabel(p))}<br>${lengthLabel(practiceLength(p))}</span>
+        <span class="label muted practice-meta">${esc(patternLabel(p))}</span>
       </button>`;
     li.querySelector('button').addEventListener('click', () => startBreath(i));
     plist.appendChild(li);

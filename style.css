@@ -226,6 +226,15 @@ input[type=range] { width: 100%; max-width: 280px; accent-color: var(--text); }
 .cue-pick { display: flex; align-items: center; gap: 10px; }
 .cue-pick select { font-size: 16px; padding: 2px 22px 2px 0; color: var(--text); }
 
+.length-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.length-pick > .label { margin-right: 6px; }
+.len-btn {
+  padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line-soft);
+  background: transparent; cursor: pointer; color: var(--muted);
+  transition: background .25s, color .25s, border-color .25s;
+}
+.len-btn:hover { border-color: var(--text); color: var(--text); }
+.len-btn.on { background: var(--text); border-color: var(--text); color: var(--bg); }
 .practices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); }
 .practice { border-bottom: 1px solid var(--line-soft); }
 .practice-btn {

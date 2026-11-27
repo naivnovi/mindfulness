@@ -48,7 +48,7 @@ It then appears in all three bell menus.
 
 ## Breathing practices
 
-The practices are listed in `practices.js`. Each one is a pattern of steps (`"in"`, `"out"` or `"hold"`, with seconds) and a number of rounds, so you can change them or add your own.
+The practices are listed in `practices.js`. Each one is a pattern of steps (`"in"`, `"out"` or `"hold"`, with seconds) that repeats for the length the visitor picks (3, 5 or 10 minutes), so you can change them or add your own.
 
 ## Try it locally
 
